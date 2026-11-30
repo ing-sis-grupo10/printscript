@@ -39,8 +39,10 @@ En la carpeta [`diagrams/`](diagrams), en PlantUML:
   Para respetar el espaciado original alrededor de `:` y `=` cuando esas reglas no están configuradas, el AST
   guarda la posición del nombre, del `:`, del tipo y del `=`, y el espacio se reconstruye a partir de ellas.
   Los paréntesis no se guardan: se vuelven a poner solo donde la precedencia los necesita.
-- **Analyzer:** es un `Iterator` de sentencias que no modifica lo que pasa por él y acumula warnings. En la CLI
-  recibe la salida del intérprete, así que también se reportan los errores semánticos.
+- **Analyzer:** por cada sentencia que recibe devuelve sus diagnósticos (`Iterator<List<Diagnostic>>`): los
+  errores que trae de las etapas anteriores o los warnings de las reglas, sin acumular nada. Recorre las
+  sentencias anidadas con `nestedStatements()`, sin preguntar qué tipo de sentencia es. En la CLI recibe la salida
+  del intérprete, así que también se reportan los errores semánticos.
 
 | Operación (CLI) | Pipeline |
 |---|---|

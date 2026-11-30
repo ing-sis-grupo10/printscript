@@ -1,8 +1,6 @@
 package printscript.analyzer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
@@ -22,7 +20,6 @@ import printscript.ast.Statement;
 import printscript.ast.VariableDeclaration;
 import printscript.common.result.Diagnostic;
 import printscript.common.result.Result;
-import printscript.common.result.Success;
 import printscript.common.token.Position;
 import printscript.common.token.Span;
 
@@ -51,11 +48,7 @@ class PrintScriptAnalyzerTest {
                         Optional.empty());
 
         var analyzer = analyzerFor(List.of(declaration), AnalyzerRules.defaults());
-        var result = analyzer.next();
-
-        assertInstanceOf(Success.class, result);
-        assertSame(declaration, ((Success<Statement>) result).value());
-        assertTrue(analyzer.diagnostics().isEmpty());
+        assertTrue(analyzer.next().isEmpty());
     }
 
     @Test
@@ -73,10 +66,7 @@ class PrintScriptAnalyzerTest {
                         Optional.empty());
 
         var analyzer = analyzerFor(List.of(declaration), AnalyzerRules.defaults());
-        var result = analyzer.next();
-
-        assertInstanceOf(Success.class, result); // el statement sigue pasando, solo se avisa
-        assertEquals(1, analyzer.diagnostics().size());
+        assertEquals(1, analyzer.next().size());
     }
 
     @Test
@@ -95,9 +85,7 @@ class PrintScriptAnalyzerTest {
                         Optional.empty());
 
         var analyzer = analyzerFor(List.of(declaration), rules);
-        analyzer.next();
-
-        assertTrue(analyzer.diagnostics().isEmpty());
+        assertTrue(analyzer.next().isEmpty());
     }
 
     @Test
@@ -105,9 +93,7 @@ class PrintScriptAnalyzerTest {
         var println = new PrintlnStatement(new Identifier("x", span), span);
 
         var analyzer = analyzerFor(List.of(println), AnalyzerRules.defaults());
-        analyzer.next();
-
-        assertTrue(analyzer.diagnostics().isEmpty());
+        assertTrue(analyzer.next().isEmpty());
     }
 
     @Test
@@ -121,10 +107,7 @@ class PrintScriptAnalyzerTest {
         var println = new PrintlnStatement(expression, span);
 
         var analyzer = analyzerFor(List.of(println), AnalyzerRules.defaults());
-        var result = analyzer.next();
-
-        assertInstanceOf(Success.class, result); // sigue siendo válido, solo no recomendado
-        assertEquals(1, analyzer.diagnostics().size());
+        assertEquals(1, analyzer.next().size());
     }
 
     @Test
@@ -139,9 +122,7 @@ class PrintScriptAnalyzerTest {
         var println = new PrintlnStatement(expression, span);
 
         var analyzer = analyzerFor(List.of(println), rules);
-        analyzer.next();
-
-        assertTrue(analyzer.diagnostics().isEmpty());
+        assertTrue(analyzer.next().isEmpty());
     }
 
     @Test
@@ -160,9 +141,7 @@ class PrintScriptAnalyzerTest {
                         Optional.empty());
 
         var analyzer = analyzerFor(List.of(declaration), rules);
-        analyzer.next();
-
-        assertTrue(analyzer.diagnostics().isEmpty());
+        assertTrue(analyzer.next().isEmpty());
     }
 
     @Test
@@ -172,9 +151,7 @@ class PrintScriptAnalyzerTest {
                         "Mal_Nombrado", new NumberLiteral(BigDecimal.ONE, span), span, span, span);
 
         var analyzer = analyzerFor(List.of(assignment), AnalyzerRules.defaults());
-        analyzer.next();
-
-        assertTrue(analyzer.diagnostics().isEmpty());
+        assertTrue(analyzer.next().isEmpty());
     }
 
     @Test
@@ -206,23 +183,42 @@ class PrintScriptAnalyzerTest {
                         span);
 
         var analyzer = analyzerFor(List.of(ifStatement), AnalyzerRules.defaults());
-        analyzer.next();
-
-        assertEquals(2, analyzer.diagnostics().size());
+        assertEquals(2, analyzer.next().size());
     }
 
     @Test
-    void passesThroughUpstreamFailureWithoutAnalyzing() {
-        Result<Statement> upstreamFailure =
-                Result.failure(Diagnostic.error("error de sintaxis previo", span));
+    void passesUpstreamErrorsThroughWithoutLinting() {
+        var upstreamError = Diagnostic.error("error de sintaxis previo", span);
+        Result<Statement> upstreamFailure = Result.failure(upstreamError);
 
         var analyzer =
                 new PrintScriptAnalyzer(
                         List.of(upstreamFailure).iterator(), AnalyzerRules.defaults());
-        var result = analyzer.next();
 
-        assertSame(upstreamFailure, result);
-        assertTrue(analyzer.diagnostics().isEmpty());
+        assertEquals(List.of(upstreamError), analyzer.next());
+    }
+
+    // Cada next() devuelve solo los diagnósticos de su sentencia: no se acumula nada entre
+    // llamadas.
+    @Test
+    void returnsTheDiagnosticsOfEachStatementSeparately() {
+        var badName =
+                new VariableDeclaration(
+                        "mal_nombre",
+                        DeclaredType.NUMBER,
+                        Optional.empty(),
+                        false,
+                        span,
+                        span,
+                        span,
+                        span,
+                        Optional.empty());
+        var cleanPrintln = new PrintlnStatement(new Identifier("x", span), span);
+
+        var analyzer = analyzerFor(List.of(badName, cleanPrintln), AnalyzerRules.defaults());
+
+        assertEquals(1, analyzer.next().size());
+        assertTrue(analyzer.next().isEmpty());
     }
 
     @Test
@@ -241,9 +237,7 @@ class PrintScriptAnalyzerTest {
                         Optional.of(span));
 
         var analyzer = analyzerFor(List.of(declaration), AnalyzerRules.defaults());
-        analyzer.next();
-
-        assertTrue(analyzer.diagnostics().isEmpty());
+        assertTrue(analyzer.next().isEmpty());
     }
 
     @Test
@@ -268,9 +262,7 @@ class PrintScriptAnalyzerTest {
                         Optional.of(span));
 
         var analyzer = analyzerFor(List.of(declaration), AnalyzerRules.defaults());
-        analyzer.next();
-
-        assertEquals(1, analyzer.diagnostics().size());
+        assertEquals(1, analyzer.next().size());
     }
 
     @Test
@@ -285,9 +277,7 @@ class PrintScriptAnalyzerTest {
         var assignment = new Assignment("x", readInput, span, span, span);
 
         var analyzer = analyzerFor(List.of(assignment), AnalyzerRules.defaults());
-        analyzer.next();
-
-        assertEquals(1, analyzer.diagnostics().size());
+        assertEquals(1, analyzer.next().size());
     }
 
     @Test
@@ -302,9 +292,7 @@ class PrintScriptAnalyzerTest {
         var println = new PrintlnStatement(readInput, span);
 
         var analyzer = analyzerFor(List.of(println), AnalyzerRules.defaults());
-        analyzer.next();
-
-        assertEquals(1, analyzer.diagnostics().size());
+        assertEquals(1, analyzer.next().size());
     }
 
     @Test
@@ -330,8 +318,6 @@ class PrintScriptAnalyzerTest {
                         Optional.of(span));
 
         var analyzer = analyzerFor(List.of(declaration), rules);
-        analyzer.next();
-
-        assertTrue(analyzer.diagnostics().isEmpty());
+        assertTrue(analyzer.next().isEmpty());
     }
 }

@@ -10,11 +10,9 @@ import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import org.junit.jupiter.api.Test;
-import printscript.ast.Statement;
 import printscript.common.Version;
-import printscript.common.result.Failure;
-import printscript.common.result.Result;
-import printscript.common.result.Success;
+import printscript.common.result.Diagnostic;
+import printscript.common.result.Severity;
 import printscript.interpreter.PrintScriptInterpreter;
 import printscript.interpreter.handler.AssignmentHandler;
 import printscript.interpreter.handler.HandlerRegistry;
@@ -58,15 +56,8 @@ class PipelineIntegrationTest {
         return new PrintScriptAnalyzer(interpreter, rules);
     }
 
-    private boolean isFailure(Result<Statement> result) {
-        return switch (result) {
-            case Success<Statement> s -> false;
-            case Failure<Statement> f -> true;
-        };
-    }
-
     @Test
-    void wellNamedProgramProducesNoWarnings() {
+    void wellNamedProgramProducesNoDiagnostics() {
         String source =
                 """
         let myName: string = "Joe";
@@ -76,28 +67,30 @@ class PipelineIntegrationTest {
         var analyzer = pipelineFor(source, AnalyzerRules.defaults());
 
         while (analyzer.hasNext()) {
-            assertFalse(isFailure(analyzer.next()));
+            assertTrue(analyzer.next().isEmpty());
         }
-        assertTrue(analyzer.diagnostics().isEmpty());
     }
 
     @Test
-    void badlyNamedVariableProducesWarningButStillSucceeds() {
+    void badlyNamedVariableProducesOnlyAWarning() {
         String source = "let My_Name: string = \"Joe\";";
 
         var analyzer = pipelineFor(source, AnalyzerRules.defaults());
+        List<Diagnostic> diagnostics = analyzer.next();
 
-        assertFalse(isFailure(analyzer.next()));
-        assertEquals(1, analyzer.diagnostics().size());
+        assertEquals(1, diagnostics.size());
+        assertEquals(Severity.WARNING, diagnostics.get(0).severity());
     }
 
+    // Los errores de etapas anteriores salen por el mismo canal que los warnings.
     @Test
     void semanticErrorIsNotHiddenByAnalyzer() {
         String source = "println(nuncaDeclarada);";
 
         var analyzer = pipelineFor(source, AnalyzerRules.defaults());
+        List<Diagnostic> diagnostics = analyzer.next();
 
-        assertTrue(isFailure(analyzer.next()));
-        assertTrue(analyzer.diagnostics().isEmpty());
+        assertFalse(diagnostics.isEmpty());
+        assertTrue(diagnostics.stream().allMatch(d -> d.severity() == Severity.ERROR));
     }
 }
