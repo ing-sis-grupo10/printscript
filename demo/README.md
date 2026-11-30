@@ -61,12 +61,13 @@ parser los rechaza al intentar parsearlos como asignaciones.
 ```bash
 ./gradlew :cli:run --args="Formatting ../demo/formatter/desprolijo.prs"
 ```
-Sin config: respeta el espaciado original tal cual estaba (pass-through).
+Sin config: respeta el espaciado original alrededor de `:` y `=`, pero normaliza el resto: un salto de línea por
+sentencia, `println(x)` sin espacios dentro de los paréntesis, `if (`, la llave y la indentación del bloque.
 
 ```bash
 ./gradlew :cli:run --args="Formatting ../demo/formatter/desprolijo.prs --config ../demo/formatter/config-todo-forzado.json"
 ```
-Fuerza espacios en `:` y `=`, no toca los paréntesis (no están configurados).
+Fuerza espacios en `:` y `=`. Los paréntesis quedan sin espacios adentro (es el formato por defecto).
 
 ```bash
 ./gradlew :cli:run --args="Formatting ../demo/formatter/desprolijo.prs --config ../demo/formatter/config-sin-espacios.json"

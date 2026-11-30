@@ -20,7 +20,7 @@ cli --> interpreter
 cli --> parser
 cli --> lexer
 
-formatter --> lexer
+formatter --> ast
 analyzer --> ast
 interpreter --> ast
 parser --> ast
