@@ -172,4 +172,48 @@ class PrecedenceClimbingExpressionParserTest {
 
         assertThrows(ParseError.class, () -> parser.parseExpression(tokens));
     }
+
+    // Cada caso es "( <expresión> )" con "(" en la columna 0 y ")" en la 20
+    @Test
+    void groupedExpressionSpanIncludesTheParentheses() {
+        List<List<Token>> inners =
+                List.of(
+                        List.of(tokenAt(TokenType.NUMBER_LITERAL, "1", 1)),
+                        List.of(tokenAt(TokenType.STRING_LITERAL, "a", 1)),
+                        List.of(tokenAt(TokenType.IDENTIFIER, "x", 1)),
+                        List.of(tokenAt(TokenType.TRUE, "true", 1)),
+                        List.of(
+                                tokenAt(TokenType.NUMBER_LITERAL, "1", 1),
+                                tokenAt(TokenType.PLUS, "+", 3),
+                                tokenAt(TokenType.NUMBER_LITERAL, "2", 5)),
+                        List.of(
+                                tokenAt(TokenType.READ_INPUT, "readInput", 1),
+                                tokenAt(TokenType.LEFT_PAREN, "(", 10),
+                                tokenAt(TokenType.STRING_LITERAL, "a", 11),
+                                tokenAt(TokenType.RIGHT_PAREN, ")", 14)),
+                        List.of(
+                                tokenAt(TokenType.READ_ENV, "readEnv", 1),
+                                tokenAt(TokenType.LEFT_PAREN, "(", 8),
+                                tokenAt(TokenType.STRING_LITERAL, "A", 9),
+                                tokenAt(TokenType.RIGHT_PAREN, ")", 12)));
+
+        for (List<Token> inner : inners) {
+            List<Token> tokens = new ArrayList<>();
+            tokens.add(tokenAt(TokenType.LEFT_PAREN, "(", 0));
+            tokens.addAll(inner);
+            tokens.add(tokenAt(TokenType.RIGHT_PAREN, ")", 20));
+
+            Expression result = parser.parseExpression(streamOf(tokens.toArray(new Token[0])));
+
+            assertEquals(0, result.span().start().column());
+            assertEquals(21, result.span().end().column());
+        }
+    }
+
+    private Token tokenAt(TokenType type, String value, int column) {
+        return new Token(
+                type,
+                value,
+                Span.of(new Position(0, column), new Position(0, column + value.length())));
+    }
 }

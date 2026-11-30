@@ -1,94 +1,51 @@
 package printscript.formatter;
 
 import java.io.IOException;
-import java.io.Reader;
 import java.io.UncheckedIOException;
 import java.io.Writer;
-import java.util.List;
-import java.util.Optional;
-import printscript.common.Version;
+import java.util.Iterator;
+import printscript.ast.Statement;
 import printscript.common.result.Diagnostic;
 import printscript.common.result.Failure;
 import printscript.common.result.Result;
 import printscript.common.result.Success;
-import printscript.common.token.Token;
-import printscript.common.token.TokenType;
-import printscript.formatter.spacing.FormatContext;
-import printscript.formatter.spacing.SpacingRule;
-import printscript.formatter.spacing.SpacingRules;
-import printscript.lexer.LexerFactory;
-import printscript.lexer.PrintScriptLexer;
 
+// Recorre las sentencias de a una (streaming) y escribe cada una ya formateada,
+// separada de la anterior por el salto de línea que corresponda.
 public final class PrintScriptFormatter implements Formatter {
-    private final List<SpacingRule> spacingRules;
-    private final int indentSize;
+    private static final int TOP_LEVEL = 0;
+    private final StatementPrinter printer;
 
-    public PrintScriptFormatter(FormattingRules config) {
-        this(SpacingRules.from(config), config.indentSizeInsideIf());
-    }
-
-    public PrintScriptFormatter(List<SpacingRule> spacingRules, int indentSize) {
-        this.spacingRules = List.copyOf(spacingRules);
-        this.indentSize = indentSize;
+    public PrintScriptFormatter(FormattingRules rules) {
+        this.printer = new StatementPrinter(new Spacing(rules));
     }
 
     @Override
-    public void format(Reader source, Writer out, Version version) {
+    public void format(Iterator<Result<Statement>> statements, Writer out) {
         try {
-            PrintScriptLexer lexer = LexerFactory.create(source, version);
-            FormatState state = new FormatState(indentSize);
-
-            while (lexer.hasNext()) {
-                Token current = nextToken(lexer);
-                if (current.type() == TokenType.EOF) {
-                    break;
+            Statement previous = null;
+            while (statements.hasNext()) {
+                Statement current = unwrap(statements.next());
+                if (previous != null) {
+                    out.write(printer.separatorAfter(previous, TOP_LEVEL));
                 }
-                state.beforeToken(current);
-                Optional<Token> previous = state.previous();
-                if (previous.isPresent()) {
-                    out.write(separator(previous.get(), current, state.context(lexer.lastGap())));
-                }
-                out.write(render(current));
-                state.afterToken(current);
+                out.write(printer.print(current, TOP_LEVEL));
+                previous = current;
             }
         } catch (IOException e) {
             throw new UncheckedIOException("Error escribiendo la salida formateada", e);
         }
     }
 
-    private String separator(Token previous, Token current, FormatContext context) {
-        for (SpacingRule rule : spacingRules) {
-            Optional<String> separator = rule.separator(previous, current, context);
-            if (separator.isPresent()) {
-                return separator.get();
-            }
-        }
-        throw new IllegalStateException(
-                "Ninguna regla decidió el espacio entre "
-                        + previous.type()
-                        + " y "
-                        + current.type());
-    }
-
-    private Token nextToken(PrintScriptLexer lexer) {
-        Result<Token> result = lexer.next();
+    // Solo se formatea código válido: si el lexer o el parser reportaron un error, se corta.
+    private Statement unwrap(Result<Statement> result) {
         return switch (result) {
-            case Success<Token> s -> s.value();
-            case Failure<Token> f -> {
-                Diagnostic diagnostic = f.diagnostics().get(0);
+            case Success<Statement> success -> success.value();
+            case Failure<Statement> failure -> {
+                Diagnostic diagnostic = failure.diagnostics().get(0);
                 throw new IllegalArgumentException(
-                        "No se puede formatear, error léxico: " + diagnostic.message());
+                        "No se puede formatear: " + diagnostic.message());
             }
         };
-    }
-
-    // Por defecto se normaliza a comillas dobles; si el contenido tiene comillas dobles
-    // se usan simples, para no generar un string inválido.
-    private String render(Token token) {
-        if (token.type() == TokenType.STRING_LITERAL) {
-            String quote = token.value().contains("\"") ? "'" : "\"";
-            return quote + token.value() + quote;
-        }
-        return token.value();
     }
 }

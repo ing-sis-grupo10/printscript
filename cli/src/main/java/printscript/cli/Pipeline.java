@@ -65,7 +65,8 @@ final class Pipeline {
         FormattingRules rules = loadFormattingRules();
         try (var source = new FileReader(sourceFile, StandardCharsets.UTF_8)) {
             var writer = new OutputStreamWriter(System.out, StandardCharsets.UTF_8);
-            new PrintScriptFormatter(rules).format(source, writer, version);
+            var statements = ParserFactory.create(LexerFactory.create(source, version), version);
+            new PrintScriptFormatter(rules).format(statements, writer);
             writer.flush();
         }
         return 0;
