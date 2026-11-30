@@ -40,7 +40,15 @@ class PrintScriptAnalyzerTest {
     void acceptsCamelCaseIdentifierByDefault() {
         var declaration =
                 new VariableDeclaration(
-                        "miVariable", DeclaredType.NUMBER, Optional.empty(), false, span);
+                        "miVariable",
+                        DeclaredType.NUMBER,
+                        Optional.empty(),
+                        false,
+                        span,
+                        span,
+                        span,
+                        span,
+                        Optional.empty());
 
         var analyzer = analyzerFor(List.of(declaration), AnalyzerRules.defaults());
         var result = analyzer.next();
@@ -54,7 +62,15 @@ class PrintScriptAnalyzerTest {
     void reportsSnakeCaseIdentifierWhenCamelCaseIsExpected() {
         var declaration =
                 new VariableDeclaration(
-                        "mi_variable", DeclaredType.NUMBER, Optional.empty(), false, span);
+                        "mi_variable",
+                        DeclaredType.NUMBER,
+                        Optional.empty(),
+                        false,
+                        span,
+                        span,
+                        span,
+                        span,
+                        Optional.empty());
 
         var analyzer = analyzerFor(List.of(declaration), AnalyzerRules.defaults());
         var result = analyzer.next();
@@ -68,7 +84,15 @@ class PrintScriptAnalyzerTest {
         var rules = new AnalyzerRules(AnalyzerRules.IdentifierCase.SNAKE_CASE, true, true, true);
         var declaration =
                 new VariableDeclaration(
-                        "mi_variable", DeclaredType.NUMBER, Optional.empty(), false, span);
+                        "mi_variable",
+                        DeclaredType.NUMBER,
+                        Optional.empty(),
+                        false,
+                        span,
+                        span,
+                        span,
+                        span,
+                        Optional.empty());
 
         var analyzer = analyzerFor(List.of(declaration), rules);
         analyzer.next();
@@ -125,7 +149,15 @@ class PrintScriptAnalyzerTest {
         var rules = new AnalyzerRules(AnalyzerRules.IdentifierCase.CAMEL_CASE, false, true, true);
         var declaration =
                 new VariableDeclaration(
-                        "mal_nombrado", DeclaredType.NUMBER, Optional.empty(), false, span);
+                        "mal_nombrado",
+                        DeclaredType.NUMBER,
+                        Optional.empty(),
+                        false,
+                        span,
+                        span,
+                        span,
+                        span,
+                        Optional.empty());
 
         var analyzer = analyzerFor(List.of(declaration), rules);
         analyzer.next();
@@ -136,7 +168,8 @@ class PrintScriptAnalyzerTest {
     @Test
     void doesNotCheckAssignments() {
         var assignment =
-                new Assignment("Mal_Nombrado", new NumberLiteral(BigDecimal.ONE, span), span);
+                new Assignment(
+                        "Mal_Nombrado", new NumberLiteral(BigDecimal.ONE, span), span, span, span);
 
         var analyzer = analyzerFor(List.of(assignment), AnalyzerRules.defaults());
         analyzer.next();
@@ -148,7 +181,15 @@ class PrintScriptAnalyzerTest {
     void checksStatementsInsideBothIfBranches() {
         var badName =
                 new VariableDeclaration(
-                        "mal_nombre", DeclaredType.NUMBER, Optional.empty(), false, span);
+                        "mal_nombre",
+                        DeclaredType.NUMBER,
+                        Optional.empty(),
+                        false,
+                        span,
+                        span,
+                        span,
+                        span,
+                        Optional.empty());
         var printlnWithExpression =
                 new PrintlnStatement(
                         new BinaryExpression(
@@ -189,7 +230,15 @@ class PrintScriptAnalyzerTest {
         var readInput = new ReadInputExpression(new Identifier("mensaje", span), span);
         var declaration =
                 new VariableDeclaration(
-                        "x", DeclaredType.STRING, Optional.of(readInput), false, span);
+                        "x",
+                        DeclaredType.STRING,
+                        Optional.of(readInput),
+                        false,
+                        span,
+                        span,
+                        span,
+                        span,
+                        Optional.of(span));
 
         var analyzer = analyzerFor(List.of(declaration), AnalyzerRules.defaults());
         analyzer.next();
@@ -208,7 +257,15 @@ class PrintScriptAnalyzerTest {
         var readInput = new ReadInputExpression(expression, span);
         var declaration =
                 new VariableDeclaration(
-                        "x", DeclaredType.STRING, Optional.of(readInput), false, span);
+                        "x",
+                        DeclaredType.STRING,
+                        Optional.of(readInput),
+                        false,
+                        span,
+                        span,
+                        span,
+                        span,
+                        Optional.of(span));
 
         var analyzer = analyzerFor(List.of(declaration), AnalyzerRules.defaults());
         analyzer.next();
@@ -225,7 +282,7 @@ class PrintScriptAnalyzerTest {
                         new NumberLiteral(BigDecimal.TWO, span),
                         span);
         var readInput = new ReadInputExpression(expression, span);
-        var assignment = new Assignment("x", readInput, span);
+        var assignment = new Assignment("x", readInput, span, span, span);
 
         var analyzer = analyzerFor(List.of(assignment), AnalyzerRules.defaults());
         analyzer.next();
@@ -262,7 +319,15 @@ class PrintScriptAnalyzerTest {
         var readInput = new ReadInputExpression(expression, span);
         var declaration =
                 new VariableDeclaration(
-                        "x", DeclaredType.STRING, Optional.of(readInput), false, span);
+                        "x",
+                        DeclaredType.STRING,
+                        Optional.of(readInput),
+                        false,
+                        span,
+                        span,
+                        span,
+                        span,
+                        Optional.of(span));
 
         var analyzer = analyzerFor(List.of(declaration), rules);
         analyzer.next();

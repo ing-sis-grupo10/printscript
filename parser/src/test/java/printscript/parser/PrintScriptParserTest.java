@@ -162,4 +162,60 @@ class PrintScriptParserTest {
         assertInstanceOf(Failure.class, result);
         assertFalse(parser.hasNext());
     }
+
+    // "let x : number = 5;" con las columnas reales de cada token
+    @Test
+    void keepsPositionsAroundColonAndAssignInDeclaration() {
+        List<Result<Token>> tokens =
+                List.of(
+                        tokenAt(TokenType.LET, "let", 0),
+                        tokenAt(TokenType.IDENTIFIER, "x", 4),
+                        tokenAt(TokenType.COLON, ":", 6),
+                        tokenAt(TokenType.NUMBER_TYPE, "number", 8),
+                        tokenAt(TokenType.ASSIGN, "=", 15),
+                        tokenAt(TokenType.NUMBER_LITERAL, "5", 17),
+                        tokenAt(TokenType.SEMICOLON, ";", 18),
+                        tokenAt(TokenType.EOF, "", 19));
+
+        var declaration = (VariableDeclaration) parseFirst(tokens);
+
+        assertEquals(4, declaration.nameSpan().start().column());
+        assertEquals(6, declaration.colonSpan().start().column());
+        assertEquals(8, declaration.typeSpan().start().column());
+        assertEquals(15, declaration.assignSpan().orElseThrow().start().column());
+    }
+
+    // "x=5;" sin espacios
+    @Test
+    void keepsPositionsAroundAssignInAssignment() {
+        List<Result<Token>> tokens =
+                List.of(
+                        tokenAt(TokenType.IDENTIFIER, "x", 0),
+                        tokenAt(TokenType.ASSIGN, "=", 1),
+                        tokenAt(TokenType.NUMBER_LITERAL, "5", 2),
+                        tokenAt(TokenType.SEMICOLON, ";", 3),
+                        tokenAt(TokenType.EOF, "", 4));
+
+        var assignment = (Assignment) parseFirst(tokens);
+
+        assertEquals(1, assignment.nameSpan().end().column());
+        assertEquals(1, assignment.assignSpan().start().column());
+    }
+
+    private Result<Token> tokenAt(TokenType type, String value, int column) {
+        Span span = Span.of(new Position(0, column), new Position(0, column + value.length()));
+        return Result.success(new Token(type, value, span));
+    }
+
+    private Statement parseFirst(List<Result<Token>> tokens) {
+        PrintScriptParser parser =
+                new PrintScriptParser(
+                        tokens.iterator(),
+                        List.of(
+                                new VariableDeclarationParser(),
+                                new AssignmentParser(),
+                                new PrintlnStatementParser()),
+                        new PrecedenceClimbingExpressionParser());
+        return ((Success<Statement>) parser.next()).value();
+    }
 }

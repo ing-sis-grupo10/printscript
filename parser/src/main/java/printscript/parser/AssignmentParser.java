@@ -16,11 +16,15 @@ public final class AssignmentParser implements StatementParser {
     @Override
     public Statement parse(TokenStream tokens, ExpressionParser expressionParser) {
         Token nameToken = tokens.consume();
-        tokens.expect(TokenType.ASSIGN);
+        Token assignToken = tokens.expect(TokenType.ASSIGN);
         var value = expressionParser.parseExpression(tokens);
         Token semicolon = tokens.expect(TokenType.SEMICOLON);
 
         return new Assignment(
-                nameToken.value(), value, Span.merge(nameToken.span(), semicolon.span()));
+                nameToken.value(),
+                value,
+                Span.merge(nameToken.span(), semicolon.span()),
+                nameToken.span(),
+                assignToken.span());
     }
 }

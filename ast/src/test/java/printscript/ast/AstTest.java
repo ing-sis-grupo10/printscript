@@ -34,7 +34,16 @@ class AstTest {
     @Test
     void variableDeclarationWithoutInitializerHasEmptyOptional() {
         var declaration =
-                new VariableDeclaration("x", DeclaredType.NUMBER, Optional.empty(), false, span);
+                new VariableDeclaration(
+                        "x",
+                        DeclaredType.NUMBER,
+                        Optional.empty(),
+                        false,
+                        span,
+                        span,
+                        span,
+                        span,
+                        Optional.empty());
 
         assertTrue(declaration.initializer().isEmpty());
     }
@@ -76,7 +85,7 @@ class AstTest {
     @Test
     void assignmentHoldsNameAndValue() {
         var value = new NumberLiteral(BigDecimal.ONE, span);
-        var assignment = new Assignment("x", value, span);
+        var assignment = new Assignment("x", value, span, span, span);
 
         assertEquals("x", assignment.name());
         assertEquals(value, assignment.value());
