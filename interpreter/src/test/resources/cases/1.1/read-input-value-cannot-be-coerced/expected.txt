@@ -1,0 +1,1 @@
+[ERROR] No se pudo convertir "no es un numero" a NUMBER

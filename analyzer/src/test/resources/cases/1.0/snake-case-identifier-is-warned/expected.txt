@@ -1,0 +1,1 @@
+[WARNING] El identificador 'mi_variable' no respeta CAMEL_CASE

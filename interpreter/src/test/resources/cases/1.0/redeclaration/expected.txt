@@ -1,0 +1,1 @@
+[ERROR] Variable ya declarada: x

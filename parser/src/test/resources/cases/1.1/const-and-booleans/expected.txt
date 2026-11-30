@@ -1,0 +1,4 @@
+Const activo: BOOLEAN
+└── Boolean true
+Let apagado: BOOLEAN
+└── Boolean false

@@ -1,0 +1,1 @@
+[ERROR] Variable no declarada: mensaje

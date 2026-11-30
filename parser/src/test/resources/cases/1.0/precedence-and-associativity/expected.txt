@@ -1,0 +1,18 @@
+Let x: NUMBER
+└── Binary PLUS
+    ├── Number 1
+    └── Binary TIMES
+        ├── Number 2
+        └── Number 3
+Let y: NUMBER
+└── Binary MINUS
+    ├── Binary MINUS
+    │   ├── Number 10
+    │   └── Number 4
+    └── Number 3
+Let z: NUMBER
+└── Binary DIVIDE
+    ├── Binary DIVIDE
+    │   ├── Number 8
+    │   └── Number 4
+    └── Number 2

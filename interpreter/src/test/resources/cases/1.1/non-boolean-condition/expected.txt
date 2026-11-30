@@ -1,0 +1,1 @@
+[ERROR] La condición de un if debe ser boolean

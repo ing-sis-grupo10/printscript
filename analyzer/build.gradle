@@ -9,5 +9,4 @@ dependencies {
 
     testImplementation project(':lexer')
     testImplementation project(':parser')
-    testImplementation project(':interpreter')
 }

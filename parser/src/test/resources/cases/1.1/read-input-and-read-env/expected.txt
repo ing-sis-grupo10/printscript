@@ -1,0 +1,6 @@
+Let edad: NUMBER
+└── ReadInput
+    └── String "Edad:"
+Let home: STRING
+└── ReadEnv
+    └── String "HOME"

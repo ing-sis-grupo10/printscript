@@ -1,0 +1,12 @@
+Let flag: BOOLEAN
+└── Boolean true
+If
+├── Condition
+│   └── Identifier flag
+├── Then
+│   └── Println
+│       └── String "dentro"
+└── Else
+    └── Assignment x
+        └── ReadInput
+            └── String "Valor:"
