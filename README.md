@@ -53,7 +53,7 @@ En la carpeta [`diagrams/`](diagrams), en PlantUML:
 
 ## Extensibilidad
 
-El lexer, el parser, el intérprete y el analyzer siguen el mismo patrón: **una lista de estrategias** y la primera que puede manejar el
+Todos los componentes siguen el mismo patrón: **una lista de estrategias** y la primera que puede manejar el
 caso es la que actúa (Strategy + Chain of Responsibility). Qué estrategias entran lo decide una factory, a partir
 de la versión del lenguaje o de la configuración del usuario:
 
@@ -62,6 +62,7 @@ de la versión del lenguaje o de la configuración del usuario:
 | Lexer | `Finder` | `LexerFactory` (según `Version`) |
 | Parser | `StatementParser` | `ParserFactory` (según `Version`) |
 | Interpreter | `StatementHandler` | `InterpreterFactory` (según `Version`) |
+| Formatter | `StatementFormatter` | `FormatterFactory` (según `Version`) |
 | Analyzer | `LintRule` | `LintRules` (según la config) |
 
 Agregar una versión del lenguaje es sumar un caso al `enum Version`. Las factories hacen `switch` exhaustivo
@@ -70,8 +71,9 @@ sobre él, así que el código no compila hasta que cada componente declare qué
 Las **expresiones** no son plugins a propósito: son un `sealed interface` y se evalúan con `switch` exhaustivo.
 Si se agrega un tipo de expresión, el compilador obliga a manejarlo en el evaluador; no puede quedar a medias.
 
-El **formatter** tampoco es una lista de estrategias: recorre el AST con `switch` exhaustivo por tipo de sentencia y
-de expresión. Si se agrega una sentencia nueva, no compila hasta que se le da formato.
+En el **formatter**, cada `StatementFormatter` decide el formato de su sentencia y comparte con los demás la config
+(`Spacing`) y el formato de expresiones (`ExpressionPrinter`). Agregar una sentencia es agregar una clase en
+`formatter/statement/` y registrarla en `FormatterFactory`.
 
 Uso como librería:
 
