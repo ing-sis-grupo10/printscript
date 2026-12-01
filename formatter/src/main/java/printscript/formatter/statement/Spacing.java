@@ -1,14 +1,15 @@
-package printscript.formatter;
+package printscript.formatter.statement;
 
 import java.util.Optional;
 import printscript.common.token.Span;
+import printscript.formatter.FormattingRules;
 
 // Decisiones de espaciado según la config. Si una regla de ":" o "=" no está configurada
 // se respeta el espacio original, que se reconstruye con las posiciones guardadas en el AST.
-final class Spacing {
+public final class Spacing {
     private final FormattingRules rules;
 
-    Spacing(FormattingRules rules) {
+    public Spacing(FormattingRules rules) {
         this.rules = rules;
     }
 

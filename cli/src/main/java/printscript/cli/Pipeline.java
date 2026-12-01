@@ -22,9 +22,9 @@ import printscript.common.result.Failure;
 import printscript.common.result.Result;
 import printscript.common.result.Severity;
 import printscript.common.token.Span;
+import printscript.formatter.FormatterFactory;
 import printscript.formatter.FormattingRules;
 import printscript.formatter.FormattingRulesLoader;
-import printscript.formatter.PrintScriptFormatter;
 import printscript.interpreter.InterpreterFactory;
 import printscript.interpreter.PrintScriptInterpreter;
 import printscript.interpreter.runtime.ConsoleInputSource;
@@ -67,7 +67,7 @@ final class Pipeline {
         try (var source = new FileReader(sourceFile, StandardCharsets.UTF_8)) {
             var writer = new OutputStreamWriter(System.out, StandardCharsets.UTF_8);
             var statements = ParserFactory.create(LexerFactory.create(source, version), version);
-            new PrintScriptFormatter(rules).format(statements, writer);
+            FormatterFactory.create(rules, version).format(statements, writer);
             writer.flush();
         }
         return 0;

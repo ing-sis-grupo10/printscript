@@ -75,7 +75,7 @@ class FormatterCasesTest {
             var tokens = LexerFactory.create(source, version);
             var statements = ParserFactory.create(tokens, version);
             var out = new StringWriter();
-            new PrintScriptFormatter(rules).format(statements, out);
+            FormatterFactory.create(rules, version).format(statements, out);
             return out.toString();
         }
     }
