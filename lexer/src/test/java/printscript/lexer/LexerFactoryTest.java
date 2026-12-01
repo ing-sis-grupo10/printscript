@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import java.io.StringReader;
 import java.util.List;
 import org.junit.jupiter.api.Test;
-import printscript.common.Version;
 import printscript.common.result.Failure;
 import printscript.common.result.Result;
 import printscript.common.result.Success;
@@ -22,18 +21,7 @@ class LexerFactoryTest {
         return ((Success<Token>) result).value().type();
     }
 
-    @Test
-    void versionOneDotZeroTreatsConstAsIdentifier() {
-        var lexer = LexerFactory.create(new StringReader("const"), Version.V1_0);
-        assertEquals(TokenType.IDENTIFIER, firstType(lexer));
-    }
-
-    @Test
-    void versionOneDotOneRecognizesConstKeyword() {
-        var lexer = LexerFactory.create(new StringReader("const"), Version.V1_1);
-        assertEquals(TokenType.CONST, firstType(lexer));
-    }
-
+    // Las palabras clave según la versión se prueban en los casos (cases/1.0 y cases/1.1).
     @Test
     void usesOnlyTheInjectedFinders() {
         var numbersOnly = new PrintScriptLexer(new StringReader("42"), List.of(new NumberFinder()));

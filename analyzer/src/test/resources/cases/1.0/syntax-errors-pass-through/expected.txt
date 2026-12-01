@@ -1,0 +1,2 @@
+[ERROR] Expected COLON but found NUMBER_TYPE
+[WARNING] El identificador 'mal_nombre' no respeta CAMEL_CASE

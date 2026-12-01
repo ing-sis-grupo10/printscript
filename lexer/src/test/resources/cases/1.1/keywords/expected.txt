@@ -1,0 +1,9 @@
+1:1 CONST const
+1:7 IF if
+1:10 ELSE else
+1:15 BOOLEAN_TYPE boolean
+1:23 TRUE true
+1:28 FALSE false
+1:34 READ_INPUT readInput
+1:44 READ_ENV readEnv
+2:1 EOF

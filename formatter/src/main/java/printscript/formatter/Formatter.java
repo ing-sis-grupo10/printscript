@@ -1,13 +1,12 @@
 package printscript.formatter;
 
-import java.io.Reader;
 import java.io.Writer;
-import printscript.common.Version;
+import java.util.Iterator;
+import printscript.ast.Statement;
+import printscript.common.result.Result;
 
+// Recibe las sentencias ya parseadas, igual que el interpreter y el analyzer.
+// Armar el lexer y el parser de la versión que corresponda es responsabilidad de quien lo usa.
 public interface Formatter {
-    void format(Reader source, Writer out, Version version);
-
-    default void format(Reader source, Writer out) {
-        format(source, out, Version.latest());
-    }
+    void format(Iterator<Result<Statement>> statements, Writer out);
 }

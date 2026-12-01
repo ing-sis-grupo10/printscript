@@ -24,7 +24,7 @@ interpreter --( statements
 interpreter -- executed
 analyzer --( executed
 
-formatter --( tokens
+formatter --( statements
 
 interpreter ..> "salida del programa" : println
 formatter ..> "código formateado"

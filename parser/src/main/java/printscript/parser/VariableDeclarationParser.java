@@ -22,13 +22,14 @@ public final class VariableDeclarationParser implements StatementParser {
         Token keywordToken = tokens.consume();
         boolean isConstant = keywordToken.type() == TokenType.CONST;
         Token nameToken = tokens.expect(TokenType.IDENTIFIER);
-        tokens.expect(TokenType.COLON);
+        Token colonToken = tokens.expect(TokenType.COLON);
         Token typeToken = tokens.consume();
         DeclaredType declaredType = parseDeclaredType(typeToken);
 
         Optional<Expression> initializer = Optional.empty();
+        Optional<Span> assignSpan = Optional.empty();
         if (tokens.peek().type() == TokenType.ASSIGN) {
-            tokens.consume();
+            assignSpan = Optional.of(tokens.consume().span());
             initializer = Optional.of(expressionParser.parseExpression(tokens));
         }
 
@@ -36,7 +37,15 @@ public final class VariableDeclarationParser implements StatementParser {
         Span span = Span.merge(keywordToken.span(), semicolon.span());
 
         return new VariableDeclaration(
-                nameToken.value(), declaredType, initializer, isConstant, span);
+                nameToken.value(),
+                declaredType,
+                initializer,
+                isConstant,
+                span,
+                nameToken.span(),
+                colonToken.span(),
+                typeToken.span(),
+                assignSpan);
     }
 
     private DeclaredType parseDeclaredType(Token typeToken) {

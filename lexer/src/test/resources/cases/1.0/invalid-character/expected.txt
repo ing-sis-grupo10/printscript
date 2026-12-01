@@ -1,0 +1,6 @@
+1:1 LET let
+1:5 IDENTIFIER x
+1:7 ERROR Carácter no reconocido: '@'
+1:9 NUMBER_TYPE number
+1:15 SEMICOLON ;
+2:1 EOF

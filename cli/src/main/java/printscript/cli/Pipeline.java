@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.function.Function;
 import printscript.analyzer.AnalyzerRules;
 import printscript.analyzer.AnalyzerRulesLoader;
 import printscript.analyzer.PrintScriptAnalyzer;
@@ -65,7 +66,8 @@ final class Pipeline {
         FormattingRules rules = loadFormattingRules();
         try (var source = new FileReader(sourceFile, StandardCharsets.UTF_8)) {
             var writer = new OutputStreamWriter(System.out, StandardCharsets.UTF_8);
-            new PrintScriptFormatter(rules).format(source, writer, version);
+            var statements = ParserFactory.create(LexerFactory.create(source, version), version);
+            new PrintScriptFormatter(rules).format(statements, writer);
             writer.flush();
         }
         return 0;
@@ -77,9 +79,7 @@ final class Pipeline {
             var analyzer =
                     new PrintScriptAnalyzer(
                             buildInterpreter(source, silentOutput(), nonInteractiveInput()), rules);
-            List<Diagnostic> diagnostics = new ArrayList<>(drain(analyzer));
-            diagnostics.addAll(analyzer.diagnostics());
-            return report(diagnostics);
+            return report(collect(analyzer, diagnostics -> diagnostics));
         }
     }
 
@@ -117,13 +117,21 @@ final class Pipeline {
     }
 
     private List<Diagnostic> drain(Iterator<Result<Statement>> statements) {
+        return collect(
+                statements,
+                result ->
+                        result instanceof Failure<Statement> failure
+                                ? failure.diagnostics()
+                                : List.of());
+    }
+
+    // Consume el iterador mostrando el progreso y junta los diagnósticos de cada elemento.
+    private <T> List<Diagnostic> collect(
+            Iterator<T> items, Function<T, List<Diagnostic>> diagnosticsOf) {
         List<Diagnostic> diagnostics = new ArrayList<>();
         int count = 0;
-        while (statements.hasNext()) {
-            Result<Statement> result = statements.next();
-            if (result instanceof Failure<Statement> failure) {
-                diagnostics.addAll(failure.diagnostics());
-            }
+        while (items.hasNext()) {
+            diagnostics.addAll(diagnosticsOf.apply(items.next()));
             System.err.print("\rProcesando sentencia " + (++count) + "...");
         }
         System.err.println();

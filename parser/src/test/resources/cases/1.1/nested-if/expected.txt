@@ -1,0 +1,12 @@
+If
+├── Condition
+│   └── Identifier a
+└── Then
+    ├── If
+    │   ├── Condition
+    │   │   └── Identifier b
+    │   └── Then
+    │       └── Println
+    │           └── String "adentro de los dos"
+    └── Println
+        └── String "adentro del primero"

@@ -1,0 +1,1 @@
+[ERROR] No se puede asignar STRING a una variable de tipo NUMBER

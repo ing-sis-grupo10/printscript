@@ -1,0 +1,2 @@
+[ERROR] No se puede reasignar la constante: x
+1

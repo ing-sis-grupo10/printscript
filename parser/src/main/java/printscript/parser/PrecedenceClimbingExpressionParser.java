@@ -58,17 +58,33 @@ public final class PrecedenceClimbingExpressionParser implements ExpressionParse
             case FALSE -> new BooleanLiteral(false, token.span());
             case READ_INPUT -> parseReadInput(tokens, token);
             case READ_ENV -> parseReadEnv(tokens, token);
-            case LEFT_PAREN -> parseGrouped(tokens);
+            case LEFT_PAREN -> parseGrouped(tokens, token);
             default ->
                     throw new ParseError(
                             "Se esperaba un número, string o identificador", token.span());
         };
     }
 
-    private Expression parseGrouped(TokenStream tokens) {
+    private Expression parseGrouped(TokenStream tokens, Token openParen) {
         Expression inner = parseExpression(tokens);
-        tokens.expect(TokenType.RIGHT_PAREN);
-        return inner;
+        Token closeParen = tokens.expect(TokenType.RIGHT_PAREN);
+        return withSpan(inner, Span.merge(openParen.span(), closeParen.span()));
+    }
+
+    // El AST no guarda los paréntesis, pero el span de una expresión agrupada sí los incluye:
+    // así las posiciones coinciden con el texto original (el formatter las usa para
+    // reconstruir el espacio después del "=").
+    private static Expression withSpan(Expression expression, Span span) {
+        return switch (expression) {
+            case NumberLiteral n -> new NumberLiteral(n.value(), span);
+            case StringLiteral s -> new StringLiteral(s.value(), span);
+            case Identifier i -> new Identifier(i.name(), span);
+            case BooleanLiteral b -> new BooleanLiteral(b.value(), span);
+            case BinaryExpression b ->
+                    new BinaryExpression(b.left(), b.operator(), b.right(), span);
+            case ReadInputExpression r -> new ReadInputExpression(r.message(), span);
+            case ReadEnvExpression r -> new ReadEnvExpression(r.name(), span);
+        };
     }
 
     private Expression parseNegativeNumber(TokenStream tokens, Token minusToken) {

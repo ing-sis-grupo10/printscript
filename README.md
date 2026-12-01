@@ -14,7 +14,7 @@ Versiones del lenguaje soportadas: **1.0** y **1.1** (`const`, `boolean`, `if`/`
 | `lexer` | Convierte el código fuente en tokens, línea a línea, mediante `Finder`s intercambiables | `common` |
 | `parser` | Convierte tokens en sentencias del AST, mediante `StatementParser`s intercambiables | `ast`, `common` |
 | `interpreter` | Ejecuta las sentencias, mediante `StatementHandler`s intercambiables | `ast`, `common` |
-| `formatter` | Reescribe el código según reglas de espaciado configurables (`SpacingRule`s) | `lexer`, `common` |
+| `formatter` | Regenera el código a partir del AST según reglas configurables | `ast`, `common` |
 | `analyzer` | Detecta incumplimientos de convenciones mediante reglas configurables (`LintRule`s) | `ast`, `common` |
 | `cli` | Punto de entrada: arma el pipeline según la operación pedida y reporta los errores | todos |
 
@@ -35,21 +35,25 @@ En la carpeta [`diagrams/`](diagrams), en PlantUML:
 - **Los errores viajan como datos, no como excepciones.** Cada etapa devuelve `Result<T>`: `Success` con el valor,
   o `Failure` con una lista de `Diagnostic` (mensaje + posición de inicio y fin). Un error en una sentencia no
   corta el procesamiento: se reporta y se sigue con la siguiente, así que se ven todos los errores de una vez.
-- **Formatter:** trabaja sobre los tokens y no sobre el AST, para poder respetar el espaciado original
-  cuando una regla no está configurada.
-- **Analyzer:** es un `Iterator` de sentencias que no modifica lo que pasa por él y acumula warnings. En la CLI
-  recibe la salida del intérprete, así que también se reportan los errores semánticos.
+- **Formatter:** recibe las sentencias del parser (no depende del lexer) y regenera el código recorriendo el AST.
+  Para respetar el espaciado original alrededor de `:` y `=` cuando esas reglas no están configuradas, el AST
+  guarda la posición del nombre, del `:`, del tipo y del `=`, y el espacio se reconstruye a partir de ellas.
+  Los paréntesis no se guardan: se vuelven a poner solo donde la precedencia los necesita.
+- **Analyzer:** por cada sentencia que recibe devuelve sus diagnósticos (`Iterator<List<Diagnostic>>`): los
+  errores que trae de las etapas anteriores o los warnings de las reglas, sin acumular nada. Recorre las
+  sentencias anidadas con `nestedStatements()`, sin preguntar qué tipo de sentencia es. En la CLI recibe la salida
+  del intérprete, así que también se reportan los errores semánticos.
 
 | Operación (CLI) | Pipeline |
 |---|---|
 | `Execution` | lexer → parser → interpreter |
 | `Validation` | lexer → parser → interpreter (con la salida silenciada) |
 | `Analyzing` | lexer → parser → interpreter (silenciado) → analyzer |
-| `Formatting` | lexer → formatter |
+| `Formatting` | lexer → parser → formatter |
 
 ## Extensibilidad
 
-Todos los componentes siguen el mismo patrón: **una lista de estrategias** y la primera que puede manejar el
+El lexer, el parser, el intérprete y el analyzer siguen el mismo patrón: **una lista de estrategias** y la primera que puede manejar el
 caso es la que actúa (Strategy + Chain of Responsibility). Qué estrategias entran lo decide una factory, a partir
 de la versión del lenguaje o de la configuración del usuario:
 
@@ -58,7 +62,6 @@ de la versión del lenguaje o de la configuración del usuario:
 | Lexer | `Finder` | `LexerFactory` (según `Version`) |
 | Parser | `StatementParser` | `ParserFactory` (según `Version`) |
 | Interpreter | `StatementHandler` | `InterpreterFactory` (según `Version`) |
-| Formatter | `SpacingRule` | `SpacingRules` (según la config) |
 | Analyzer | `LintRule` | `LintRules` (según la config) |
 
 Agregar una versión del lenguaje es sumar un caso al `enum Version`. Las factories hacen `switch` exhaustivo
@@ -66,6 +69,9 @@ sobre él, así que el código no compila hasta que cada componente declare qué
 
 Las **expresiones** no son plugins a propósito: son un `sealed interface` y se evalúan con `switch` exhaustivo.
 Si se agrega un tipo de expresión, el compilador obliga a manejarlo en el evaluador; no puede quedar a medias.
+
+El **formatter** tampoco es una lista de estrategias: recorre el AST con `switch` exhaustivo por tipo de sentencia y
+de expresión. Si se agrega una sentencia nueva, no compila hasta que se le da formato.
 
 Uso como librería:
 

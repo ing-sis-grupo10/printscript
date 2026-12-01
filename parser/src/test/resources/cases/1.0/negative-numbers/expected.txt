@@ -1,0 +1,6 @@
+Let x: NUMBER
+└── Number -5
+Let y: NUMBER
+└── Binary MINUS
+    ├── Number 2
+    └── Number -3

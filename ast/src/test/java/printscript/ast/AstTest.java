@@ -3,6 +3,7 @@ package printscript.ast;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import printscript.common.token.Position;
@@ -34,7 +35,16 @@ class AstTest {
     @Test
     void variableDeclarationWithoutInitializerHasEmptyOptional() {
         var declaration =
-                new VariableDeclaration("x", DeclaredType.NUMBER, Optional.empty(), false, span);
+                new VariableDeclaration(
+                        "x",
+                        DeclaredType.NUMBER,
+                        Optional.empty(),
+                        false,
+                        span,
+                        span,
+                        span,
+                        span,
+                        Optional.empty());
 
         assertTrue(declaration.initializer().isEmpty());
     }
@@ -76,7 +86,7 @@ class AstTest {
     @Test
     void assignmentHoldsNameAndValue() {
         var value = new NumberLiteral(BigDecimal.ONE, span);
-        var assignment = new Assignment("x", value, span);
+        var assignment = new Assignment("x", value, span, span, span);
 
         assertEquals("x", assignment.name());
         assertEquals(value, assignment.value());
@@ -111,5 +121,23 @@ class AstTest {
                 "readInput:string:Ingresá tu nombre: ",
                 describe(new ReadInputExpression(message, span)));
         assertEquals("readEnv:string:HOME", describe(new ReadEnvExpression(name, span)));
+    }
+
+    @Test
+    void ifStatementExposesTheStatementsOfBothBranches() {
+        var condition = new Identifier("ok", span);
+        Statement inThen = new PrintlnStatement(new Identifier("a", span), span);
+        Statement inElse = new PrintlnStatement(new Identifier("b", span), span);
+        var ifStatement =
+                new IfStatement(condition, List.of(inThen), Optional.of(List.of(inElse)), span);
+
+        assertEquals(List.of(inThen, inElse), ifStatement.nestedStatements());
+    }
+
+    @Test
+    void statementsWithoutBlocksHaveNoNestedStatements() {
+        var println = new PrintlnStatement(new Identifier("a", span), span);
+
+        assertTrue(println.nestedStatements().isEmpty());
     }
 }

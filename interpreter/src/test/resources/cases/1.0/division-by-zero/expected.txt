@@ -1,0 +1,2 @@
+[ERROR] División por cero
+[ERROR] Variable usada sin inicializar: c

@@ -3,7 +3,10 @@ plugins {
 }
 
 dependencies {
-    implementation project(':lexer')
+    implementation project(':ast')
     implementation project(':common')
     implementation 'com.google.code.gson:gson:2.10.1'
+
+    testImplementation project(':lexer')
+    testImplementation project(':parser')
 }

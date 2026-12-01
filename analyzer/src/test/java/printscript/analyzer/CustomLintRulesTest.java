@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -27,10 +28,9 @@ class CustomLintRulesTest {
         List<Result<Statement>> wrapped =
                 statements.stream().map(Result::<Statement>success).toList();
         var analyzer = new PrintScriptAnalyzer(wrapped.iterator(), rules);
-        while (analyzer.hasNext()) {
-            analyzer.next();
-        }
-        return analyzer.diagnostics();
+        List<Diagnostic> diagnostics = new ArrayList<>();
+        analyzer.forEachRemaining(diagnostics::addAll);
+        return diagnostics;
     }
 
     @Test
